@@ -59,9 +59,32 @@ export function ScrollManager() {
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
-    const headerHeight = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
-    const top = window.scrollY + el.getBoundingClientRect().top - headerHeight;
-    window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+    const targetTop = () => {
+      const headerHeight = document.querySelector("header")?.getBoundingClientRect().height ?? 0;
+      return Math.max(window.scrollY + el.getBoundingClientRect().top - headerHeight, 0);
+    };
+
+    // Defer briefly so the newly committed route has laid out, then start a
+    // smooth scroll and confirm it actually began. If it did not (a hidden or
+    // background tab runs no animation frames, so a smooth scroll never moves),
+    // jump instantly so the section is in place the moment the page is seen.
+    // Timers are used rather than requestAnimationFrame for the same reason:
+    // rAF is paused entirely while a tab is not visible.
+    let cancelled = false;
+    const start = window.setTimeout(() => {
+      if (cancelled) return;
+      const startY = window.scrollY;
+      window.scrollTo({ top: targetTop(), behavior: "smooth" });
+      window.setTimeout(() => {
+        if (cancelled) return;
+        const moved = Math.abs(window.scrollY - startY) > 2;
+        if (!moved) window.scrollTo({ top: targetTop(), behavior: "instant" });
+      }, 250);
+    }, 50);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(start);
+    };
   }, [location.pathname, location.hash]);
   return null;
 }

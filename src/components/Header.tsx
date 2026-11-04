@@ -79,6 +79,7 @@ export function Header() {
                 </Link>
               )
             )}
+            <PrimaryButton href="/request-a-box">Request a Comfort Box</PrimaryButton>
             <PrimaryButton href="/#donate">Donate Today</PrimaryButton>
           </div>
         </div>
